@@ -3,7 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <!-- 关键：让123云盘允许网页播放 -->
     <meta name="referrer" content="no-referrer">
     <title>tecti · 电子音乐人格测试</title>
     <style>
@@ -37,7 +36,6 @@
             display: none !important;
         }
 
-        /* 测试界面头部 */
         .header { margin-bottom: 3rem; text-align: left; }
         h1 {
             font-size: 2.2rem;
@@ -130,12 +128,53 @@
             height: 100%;
             z-index: 9999;
             background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .fullscreen-video video {
             width: 100%;
             height: 100%;
             object-fit: cover;
+        }
+
+        /* 简约播放键 - 悬浮在视频中央 */
+        .play-button {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            cursor: pointer;
+            z-index: 10001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s, opacity 0.2s;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .play-button:hover {
+            transform: scale(1.05);
+            background: rgba(255, 255, 255, 1);
+        }
+        /* 播放键三角形图标 */
+        .play-button::after {
+            content: "";
+            display: block;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 15px 0 15px 24px;
+            border-color: transparent transparent transparent #000000;
+            margin-left: 6px;
+        }
+        /* 隐藏类 */
+        .play-button.hide {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.8);
         }
 
         /* 重启按钮 - 悬浮在视频上，简洁不打扰 */
@@ -225,7 +264,7 @@
 
     const GENRES = ["House", "Dubstep", "Disco", "EDM", "Techno", "Psybient", "Trance", "VGM", "UK Garage", "碎核"];
 
-    // ========== 视频直链映射（使用你第一次发的短链接）==========
+    // ========== 视频直链映射 ==========
     const VIDEO_URLS = {
         "House": "https://1843437599.v.123pan.cn/1843437599/31022937",
         "Techno": "https://1843437599.v.123pan.cn/1843437599/30964981",
@@ -262,6 +301,7 @@
     let currentIndex = 0;
     let answers = new Array(15).fill(null);
     let finished = false;
+    let playButton = null;
 
     const testContainer = document.getElementById('testContainer');
     const resultFullscreen = document.getElementById('resultFullscreen');
@@ -332,6 +372,16 @@
         }
     }
 
+    function enableVideoSound() {
+        if (resultVideo) {
+            resultVideo.muted = false;
+            resultVideo.play().catch(e => console.log("播放失败:", e));
+        }
+        if (playButton) {
+            playButton.classList.add('hide');
+        }
+    }
+
     function computeResult() {
         let scores = new Array(10).fill(0);
         for(let i = 0; i < 15; i++) {
@@ -360,46 +410,53 @@
         const resultGenre = GENRES[maxIdx];
         const videoUrl = VIDEO_URLS[resultGenre];
 
-        // 进入全屏视频模式
         if (videoUrl) {
             resultVideo.src = videoUrl;
             resultVideo.load();
-            resultVideo.play().catch(e => console.log('视频自动播放被阻止，需要用户交互'));
+            resultVideo.muted = true; // 默认静音自动播放
+            resultVideo.play().catch(e => console.log('自动播放被阻止'));
         }
         
-        // 隐藏测试界面，显示全屏视频
+        // 添加播放按钮（如果还没有）
+        if (!playButton && resultFullscreen) {
+            playButton = document.createElement('button');
+            playButton.className = 'play-button';
+            playButton.addEventListener('click', enableVideoSound);
+            resultFullscreen.appendChild(playButton);
+        } else if (playButton) {
+            playButton.classList.remove('hide');
+        }
+        
+        // 显示全屏视频
         testContainer.classList.add('hidden');
         resultFullscreen.classList.remove('hidden');
         finished = true;
     }
 
     function restartTest() {
-        // 重置状态
         answers.fill(null);
         currentIndex = 0;
         finished = false;
         
-        // 停止视频
         resultVideo.pause();
         resultVideo.src = '';
+        resultVideo.muted = true;
         
-        // 切换显示
         resultFullscreen.classList.add('hidden');
         testContainer.classList.remove('hidden');
         
-        // 重新渲染测试界面
+        if (playButton) {
+            playButton.classList.add('hide');
+        }
+        
         renderQuestion();
         updateProgressUI();
     }
 
-    // 绑定事件
     prevBtn.addEventListener('click', goPrev);
     nextBtn.addEventListener('click', goNext);
-    
-    // 重启按钮（通过事件委托，因为按钮在动态显示的区域）
     document.getElementById('restartBtn').addEventListener('click', restartTest);
     
-    // 初始化
     renderQuestion();
     updateProgressUI();
 </script>
