@@ -6,12 +6,7 @@
     <meta name="referrer" content="no-referrer">
     <title>tecti · 电子音乐人格测试</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             background-color: #ffffff;
             color: #111111;
@@ -19,7 +14,6 @@
             line-height: 1.5;
             min-height: 100vh;
         }
-
         /* ========== 测试界面样式 ========== */
         .test-container {
             max-width: 720px;
@@ -31,11 +25,7 @@
             flex-direction: column;
             justify-content: center;
         }
-
-        .hidden {
-            display: none !important;
-        }
-
+        .hidden { display: none !important; }
         .header { margin-bottom: 3rem; text-align: left; }
         h1 {
             font-size: 2.2rem;
@@ -128,38 +118,118 @@
             height: 100%;
             z-index: 9999;
             background: #000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
         }
-
+        /* 视频作为背景层，固定不动 */
         .fullscreen-video video {
+            position: fixed;
+            top: 0;
+            left: 0;
             width: 100%;
             height: 100%;
             object-fit: cover;
+            z-index: 1;
         }
-
-        /* 简约播放键 - 悬浮在视频中央 */
+        /* 可滑动的内容层，覆盖在视频上方 */
+        .swipe-content {
+            position: relative;
+            z-index: 2;
+            min-height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            pointer-events: none;
+        }
+        /* 上滑提示条 */
+        .swipe-indicator {
+            text-align: center;
+            padding: 20px 0 10px;
+            pointer-events: none;
+        }
+        .swipe-indicator span {
+            display: inline-block;
+            width: 40px;
+            height: 4px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 2px;
+        }
+        /* 人格解释卡片 */
+        .personality-card {
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(20px);
+            margin: 20px 16px 40px;
+            padding: 24px 20px;
+            border-radius: 24px;
+            color: #fff;
+            pointer-events: auto;
+            border: 1px solid rgba(255,255,255,0.2);
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+        /* 当页面滚动到一定程度时，卡片上滑 */
+        .fullscreen-video.scrolled .personality-card {
+            transform: translateY(0);
+        }
+        .personality-name {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            margin-bottom: 12px;
+        }
+        .personality-desc {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: rgba(255,255,255,0.85);
+            margin-bottom: 20px;
+        }
+        .personality-traits {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+        }
+        .trait {
+            background: rgba(255,255,255,0.15);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+        /* 重启按钮 */
+        .restart-overlay {
+            text-align: center;
+            padding: 10px 0 30px;
+            pointer-events: auto;
+        }
+        .restart-overlay button {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: #fff;
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        /* 简约播放键 */
         .play-button {
-            position: absolute;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
             width: 80px;
             height: 80px;
             border-radius: 50%;
-            background: rgba(255, 255, 255, 0.9);
+            background: rgba(255,255,255,0.95);
             border: none;
             cursor: pointer;
             z-index: 10001;
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: transform 0.2s, opacity 0.2s;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            transition: transform 0.2s, opacity 0.3s;
         }
-        .play-button:hover {
-            transform: scale(1.05);
-            background: rgba(255, 255, 255, 1);
-        }
-        /* 播放键三角形图标 */
         .play-button::after {
             content: "";
             display: block;
@@ -170,42 +240,10 @@
             border-color: transparent transparent transparent #000000;
             margin-left: 6px;
         }
-        /* 隐藏类 */
         .play-button.hide {
             opacity: 0;
             pointer-events: none;
-            transform: scale(0.8);
-        }
-
-        /* 重启按钮 - 悬浮在视频上，简洁不打扰 */
-        .restart-overlay {
-            position: fixed;
-            bottom: 30px;
-            left: 0;
-            right: 0;
-            text-align: center;
-            z-index: 10000;
-            pointer-events: none;
-        }
-
-        .restart-overlay button {
-            pointer-events: auto;
-            background: rgba(0,0,0,0.6);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255,255,255,0.3);
-            color: #fff;
-            padding: 10px 24px;
-            border-radius: 40px;
-            font-size: 0.85rem;
-            font-weight: 400;
-            letter-spacing: 1px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .restart-overlay button:hover {
-            background: rgba(0,0,0,0.8);
-            border-color: rgba(255,255,255,0.6);
+            transform: translate(-50%, -50%) scale(0.8);
         }
     </style>
 </head>
@@ -225,20 +263,26 @@
             </div>
         </div>
     </div>
-
     <div id="quizArea"></div>
-
     <div class="nav-buttons" id="navButtons">
         <button id="prevBtn" disabled>← back</button>
         <button id="nextBtn">next →</button>
     </div>
 </div>
 
-<!-- 全屏视频结果页（初始隐藏） -->
+<!-- 全屏视频结果页 -->
 <div id="resultFullscreen" class="fullscreen-video hidden">
     <video id="resultVideo" autoplay loop muted playsinline></video>
-    <div class="restart-overlay">
-        <button id="restartBtn">⟳ 重新测试</button>
+    <div class="swipe-content">
+        <div class="swipe-indicator"><span></span></div>
+        <div class="personality-card" id="personalityCard">
+            <div class="personality-name" id="resultGenreName"></div>
+            <div class="personality-desc" id="resultGenreDesc"></div>
+            <div class="personality-traits" id="personalityTraits"></div>
+        </div>
+        <div class="restart-overlay">
+            <button id="restartBtn">⟳ 重新测试</button>
+        </div>
     </div>
 </div>
 
@@ -264,7 +308,21 @@
 
     const GENRES = ["House", "Dubstep", "Disco", "EDM", "Techno", "Psybient", "Trance", "VGM", "UK Garage", "碎核"];
 
-    // ========== 视频直链映射 ==========
+    // 人格解释数据
+    const GENRE_DETAILS = {
+        "House": { desc: "循环律动中的温润慰藉，你依赖重复，但在重复里藏匿呼吸的间隙。", traits: ["Deep House", "Soulful", "Groovy"] },
+        "Dubstep": { desc: "低频崩塌与重组的废墟美学，你在失真中寻找宣泄的出口。", traits: ["Heavy Bass", "Wobble", "Dark"] },
+        "Disco": { desc: "复古霓虹中的反讽心跳，将孤独跳成一种华丽仪式。", traits: ["Funky", "Uplifting", "Retro"] },
+        "EDM": { desc: "宏大但瞬逝的数据高潮，人群是你短暂的情绪缓存。", traits: ["Big Room", "Anthem", "Festival"] },
+        "Techno": { desc: "线性重复的赛博秩序，冷漠是你最锋利的自我保留。", traits: ["Industrial", "Hypnotic", "Minimal"] },
+        "Psybient": { desc: "星云间的漂浮意识，你习惯在氛围中慢慢溶解边界。", traits: ["Ambient", "Psychedelic", "Ethereal"] },
+        "Trance": { desc: "催眠回旋的上行螺旋，你用旋律脱离重力牵绊。", traits: ["Euphoric", "Melodic", "Uplifting"] },
+        "VGM": { desc: "芯片脉冲里的陈旧记忆，8bit波形叙述着无言孤独。", traits: ["Chiptune", "Retro", "8-bit"] },
+        "UK Garage": { desc: "碎拍切肤的暗涌弹性，错拍的间隙是你精心藏匿的呼吸。", traits: ["2-Step", "Swing", "Urban"] },
+        "碎核": { desc: "崩坏边缘的碎片美感，过载，断裂，再重组为数据诗意。", traits: ["Breakcore", "Glitch", "Chaotic"] }
+    };
+
+    // 视频直链
     const VIDEO_URLS = {
         "House": "https://1843437599.v.123pan.cn/1843437599/31022937",
         "Techno": "https://1843437599.v.123pan.cn/1843437599/30964981",
@@ -278,7 +336,7 @@
         "碎核": "https://1843437599.v.123pan.cn/1843437599/30964977"
     };
 
-    // ========== 积分表 ==========
+    // 积分表
     const SCORE_TABLE = [
         { A: [1,0,2,1,0,0,0,1,0,0], B: [0,2,0,0,0,0,0,0,2,0], C: [0,0,0,0,1,2,0,0,0,2], D: [0,0,0,0,0,0,2,0,0,0] },
         { A: [0,0,1,0,0,2,0,0,0,0], B: [0,0,0,1,0,0,2,0,1,0], C: [0,1,0,0,0,0,0,2,0,2], D: [1,0,0,0,2,0,0,0,0,0] },
@@ -331,7 +389,6 @@
         });
         html += `</div></div>`;
         quizArea.innerHTML = html;
-
         const radios = quizArea.querySelectorAll('input[type="radio"]');
         radios.forEach(radio => {
             radio.addEventListener('change', (e) => {
@@ -352,34 +409,19 @@
 
     function goPrev() {
         if(finished) return;
-        if(currentIndex > 0) {
-            currentIndex--;
-            renderQuestion();
-        }
+        if(currentIndex > 0) { currentIndex--; renderQuestion(); }
     }
 
     function goNext() {
         if(finished) return;
-        if(answers[currentIndex] === null) {
-            alert("please select an option");
-            return;
-        }
-        if(currentIndex === 14) {
-            computeResult();
-        } else {
-            currentIndex++;
-            renderQuestion();
-        }
+        if(answers[currentIndex] === null) { alert("please select an option"); return; }
+        if(currentIndex === 14) { computeResult(); } 
+        else { currentIndex++; renderQuestion(); }
     }
 
     function enableVideoSound() {
-        if (resultVideo) {
-            resultVideo.muted = false;
-            resultVideo.play().catch(e => console.log("播放失败:", e));
-        }
-        if (playButton) {
-            playButton.classList.add('hide');
-        }
+        if (resultVideo) { resultVideo.muted = false; resultVideo.play().catch(e => console.log(e)); }
+        if (playButton) { playButton.classList.add('hide'); }
     }
 
     function computeResult() {
@@ -387,49 +429,35 @@
         for(let i = 0; i < 15; i++) {
             const optVal = answers[i];
             if(optVal === null) continue;
-            let optKey = '';
-            if(optVal === 0) optKey = 'A';
-            else if(optVal === 1) optKey = 'B';
-            else if(optVal === 2) optKey = 'C';
-            else optKey = 'D';
+            let optKey = optVal === 0 ? 'A' : optVal === 1 ? 'B' : optVal === 2 ? 'C' : 'D';
             const addScores = SCORE_TABLE[i][optKey];
-            if(addScores) {
-                for(let g = 0; g < 10; g++) {
-                    scores[g] += addScores[g];
-                }
-            }
+            if(addScores) { for(let g = 0; g < 10; g++) scores[g] += addScores[g]; }
         }
-        let maxIdx = 0;
-        let maxVal = -1;
-        for(let i = 0; i < scores.length; i++) {
-            if(scores[i] > maxVal) {
-                maxVal = scores[i];
-                maxIdx = i;
-            }
-        }
+        let maxIdx = 0, maxVal = -1;
+        for(let i = 0; i < scores.length; i++) { if(scores[i] > maxVal) { maxVal = scores[i]; maxIdx = i; } }
         const resultGenre = GENRES[maxIdx];
         const videoUrl = VIDEO_URLS[resultGenre];
+        const details = GENRE_DETAILS[resultGenre] || { desc: "一种未被定义的电音人格。", traits: ["Electronic"] };
 
-        if (videoUrl) {
-            resultVideo.src = videoUrl;
-            resultVideo.load();
-            resultVideo.muted = true; // 默认静音自动播放
-            resultVideo.play().catch(e => console.log('自动播放被阻止'));
-        }
+        if (videoUrl) { resultVideo.src = videoUrl; resultVideo.load(); resultVideo.muted = true; resultVideo.play().catch(e => console.log(e)); }
         
-        // 添加播放按钮（如果还没有）
+        document.getElementById('resultGenreName').innerHTML = resultGenre.toUpperCase();
+        document.getElementById('resultGenreDesc').innerHTML = details.desc;
+        let traitsHtml = '';
+        details.traits.forEach(t => { traitsHtml += `<span class="trait">${t}</span>`; });
+        document.getElementById('personalityTraits').innerHTML = traitsHtml;
+
         if (!playButton && resultFullscreen) {
             playButton = document.createElement('button');
             playButton.className = 'play-button';
             playButton.addEventListener('click', enableVideoSound);
             resultFullscreen.appendChild(playButton);
-        } else if (playButton) {
-            playButton.classList.remove('hide');
-        }
+        } else if (playButton) { playButton.classList.remove('hide'); }
         
-        // 显示全屏视频
         testContainer.classList.add('hidden');
         resultFullscreen.classList.remove('hidden');
+        resultFullscreen.classList.remove('scrolled');
+        setTimeout(() => { resultFullscreen.classList.add('scrolled'); }, 100);
         finished = true;
     }
 
@@ -437,18 +465,12 @@
         answers.fill(null);
         currentIndex = 0;
         finished = false;
-        
         resultVideo.pause();
         resultVideo.src = '';
         resultVideo.muted = true;
-        
         resultFullscreen.classList.add('hidden');
         testContainer.classList.remove('hidden');
-        
-        if (playButton) {
-            playButton.classList.add('hide');
-        }
-        
+        if (playButton) { playButton.classList.add('hide'); }
         renderQuestion();
         updateProgressUI();
     }
